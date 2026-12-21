@@ -4,5 +4,8 @@
   "requirements": {
     "paseo": ">=0.22.1"
   },
-  "description": "Review and approve Duet requests before sending prompts to Paseo agents or creating a Claude Sonnet agent."
+  "description": "Review and approve Duet requests before sending prompts to Paseo agents or creating a Claude Sonnet agent.",
+  "media": [
+    "assets/approvals.png"
+  ]
 }

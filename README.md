@@ -22,6 +22,8 @@ paseo plugin add git:bearyjd/duet-approvals
 
 Enable plugins on the host and approve the client plugin when prompted. The plugin ID is `duet-review`. If you already use the directory version, keep only one installation for this ID.
 
+![Reviewing a sample request in Paseo](assets/approvals.png)
+
 ## Try the inbox
 
 Run this with Node.js on the daemon host. The example uses fictional IDs. Open Duet approvals and choose **Decline** to test the decision path.
