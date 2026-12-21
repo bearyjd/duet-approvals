@@ -1,0 +1,58 @@
+# Duet approvals roadmap
+
+The goal is to let someone delegate work from a conversation without losing track of which agent will act, what it will receive, or whether a request already went through.
+
+A useful test is the person who asks for a changelog while away from their desk. Can they spot the wrong release thread, decline the proposal, review a corrected one, and later tell whether the agent received it? Each priority below addresses a point where that person can get stuck.
+
+## Available today
+
+- Install from Git and review proposals on a connected Paseo host.
+- Inspect the target, prompt and expiry. Decline, queue one prompt, or create a Claude Sonnet agent in a pinned foreground workspace.
+- Check recent audit events and read decision results from a local producer.
+- Try the inbox with [a sample request](README.md) and no connector account.
+
+The [registry submission](https://github.com/getpaseo/plugins/pull/6619) tracks catalog review separately. The milestones below are proposals in priority order. They have no committed release dates.
+
+## 1. Make the first review easy to reach
+
+An empty inbox currently looks the same whether the producer is quiet or misconfigured.
+
+- Explain the separate producer in the empty state and show the selected host.
+- Offer a sample proposal that cannot dispatch to a real agent.
+- Publish a repeatable connector setup guide when a distributable connector is available.
+
+**Done when** a new user can install, decline a sample and identify the missing step for real proposals without reading source code.
+
+## 2. Make wrong destinations easier to spot
+
+Two agents can share a name. Long IDs are hard to compare on a phone.
+
+- Show the workspace and agent names resolved from Paseo alongside their IDs. Flag differences from the producer's label.
+- Explain why a request became stale and show when a new review is needed.
+- Test long prompts, similar names, small screens and larger text settings.
+
+**Done when** reviewers can distinguish two identically named agents in different workspaces and a changed target requires a fresh decision.
+
+## 3. Make delivery easier to verify
+
+After a dropped connection, a second send could duplicate work.
+
+- Link submitted requests to the target conversation where Paseo supports it.
+- Distinguish a queued prompt, an unresolved delivery and a completed agent turn. Only associate a turn with a request when there is reliable evidence.
+- Add automated checks for concurrent reviewers, expired requests, changed files and interrupted dispatch.
+
+**Done when** a two-client test produces one dispatch for one pending request and a simulated lost acknowledgement leads to a verification step without an automatic resend.
+
+## 4. Keep the inbox usable over time
+
+- Isolate malformed proposals so healthy requests remain reviewable.
+- Show which component owns cleanup and offer a preview before removing expired data.
+- Evaluate whether turn tracking can be limited to relevant agents without breaking connector handoffs.
+
+**Done when** one malformed file cannot block the rest of the inbox and cleanup preserves pending reviews and unresolved claims.
+
+## Scope and feedback
+
+Voice capture, project briefings and planning belong to producers. This plugin focuses on reviewing one proposed handoff at a time. Automatic approvals and a general permission system for every agent action are outside this roadmap.
+
+[Open an issue](https://github.com/bearyjd/duet-approvals/issues/new) with your Paseo version, platform, operation, expected behavior and observed status. Use fictional prompts and redact host details and identifiers.
