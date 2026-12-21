@@ -1,10 +1,30 @@
 # Duet approvals
 
-Duet approvals gives you a chance to check **which agent will receive a prompt and exactly what it will receive** before you send it from Paseo.
+## Why did we make this?
 
-Imagine asking Claude Duet by voice to “have the release agent draft a changelog.” You have two release threads, one for the website and one for the mobile app. A plausible prompt in the wrong thread could send an agent to work in the wrong repository. Copying the prompt between apps by hand gives you control, but you have to find the right conversation and reconstruct the request.
+Paseo voice control works well when you know which file needs attention. You can say, “Open the mobile app’s sign-in screen and fix the error message.” But when several agents are working on different files across projects, the harder question is **which work needs you next?**
 
-With this plugin, a connector can leave a proposal in your Paseo inbox. You can check the workspace and agent IDs, read the full prompt, and decide whether to queue it. If the target or wording is wrong, decline it and ask for a corrected proposal.
+> “Duet, look across all my projects. What changed since my last briefing? Which agents are waiting on me, and what should I tackle first?”
+
+Imagine the mobile agent is still editing the sign-in screen, the API agent needs a decision about expired sessions, and a website pull request has a failing check. You could open each thread, check GitHub and piece together the order of work yourself. Duet can bring those signals together and flag the pending API decision. If you know the mobile fix depends on that answer, you can unblock both agents with one decision.
+
+### What does Duet add to voice control?
+
+Paseo already lets you talk to and direct agents. The separate Duet connector adds a way to follow work across sessions and projects without having to remember which file or thread to open.
+
+| Ask Duet                             | What the connector brings together                                                                                                 |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| “What changed while I was away?”     | Changes in agent activity since the previous briefing, including work that now needs a decision.                                   |
+| “What’s blocked across my projects?” | Agent status alongside available Workboard stages, Progress counts and Playbooks status.                                           |
+| “What should I do first today?”      | Up to three ranked actions informed by your priorities and, when the optional monitor is configured, repository and pull request health. |
+
+The briefing uses activity and project status. It doesn’t read every file or establish that two edits are compatible. You can ask the relevant agent to check a specific dependency.
+
+### Where Duet approvals fits
+
+Suppose you decide to check the API behavior before changing the mobile app. Ask Duet, “Propose a message to the API agent asking it to confirm what happens when a session expires. Don’t change any files.”
+
+**This plugin is where you review that proposal.** In Paseo, check the workspace, agent, provider and exact wording. Approve it to queue the prompt, or decline it and ask Duet to revise it. The connector provides the briefing and proposes the next step. You decide what reaches the agent.
 
 ![Duet approvals showing a sample changelog request and the final send and decline actions](assets/approvals.png)
 

@@ -1,8 +1,12 @@
 # Duet approvals roadmap
 
-The goal is to let someone delegate work from a conversation without losing track of which agent will act, what it will receive, or whether a request already went through.
+## Why did we make this?
 
-A useful test is the person who asks for a changelog while away from their desk. Can they spot the wrong release thread, decline the proposal, review a corrected one, and later tell whether the agent received it? Each priority below addresses a point where that person can get stuck.
+Paseo voice control is a good fit for “Fix the error message in the sign-in screen.” When several projects are active, we also want to ask, “What changed across all my projects, what’s waiting on me, and where should I focus next?”
+
+The separate Duet connector brings together activity across workspaces and recommends next steps. This roadmap covers how the approvals plugin helps you act on that advice.
+
+Imagine a briefing identifies an API decision that could hold up the mobile app. Can you review Duet’s proposed question, spot if it targets the mobile agent by mistake, request a correction and confirm the API agent received it? The priorities below follow that sequence.
 
 ## Available today
 
