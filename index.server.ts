@@ -32,10 +32,12 @@ export default function contribute(server: PluginServerContext) {
   });
   server.handle(inbox, async () => {
     const pending = [];
+    let expired = 0;
     for (const file of await readdir(dir)) {
       if (!/^[a-f0-9-]{36}\.pending$/.test(file)) continue;
       const row = await load(join(dir, file));
-      if (row.expires > Date.now() && file === row.id + ".pending") pending.push(row);
+      if (row.expires <= Date.now()) expired++;
+      else if (file === row.id + ".pending") pending.push(row);
     }
     const lines = await readFile(auditPath(), "utf8").catch(() => "");
     const events = lines
@@ -47,6 +49,8 @@ export default function contribute(server: PluginServerContext) {
       .toReversed();
     return {
       pending,
+      dir,
+      expired,
       audit: events.map((line) => {
         const a = JSON.parse(line);
         return (

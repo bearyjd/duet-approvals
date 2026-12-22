@@ -13,16 +13,15 @@ Imagine a briefing identifies an API decision that could hold up the mobile app.
 - Install from Git and review proposals on a connected Paseo host.
 - Inspect the target, prompt and expiry. Decline, queue one prompt, or create a Claude Sonnet agent in a pinned foreground workspace.
 - Check recent audit events and read decision results from a local producer.
-- Try the inbox with [a sample request](README.md) and no connector account.
+- See the selected host, inbox folder and expired proposal count when the inbox is empty.
+- Try the review buttons with a screen-only sample, or the inbox with [a sample request](README.md#test-the-real-inbox), without a connector account.
 
 The [registry submission](https://github.com/getpaseo/plugins/pull/6619) tracks catalog review separately. The milestones below are proposals in priority order. They have no committed release dates.
 
 ## 1. Make the first review easy to reach
 
-An empty inbox currently looks the same whether the producer is quiet or misconfigured.
+The empty screen now explains the separate producer and offers a sample. It cannot tell a quiet producer from one that was never set up once old files are cleaned up.
 
-- Explain the separate producer in the empty state and show the selected host.
-- Offer a sample proposal that cannot dispatch to a real agent.
 - Publish a repeatable connector setup guide when a distributable connector is available.
 
 **Done when** a new user can install, decline a sample and identify the missing step for real proposals without reading source code.
