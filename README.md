@@ -32,7 +32,7 @@ Suppose you decide to check the API behavior before changing the mobile app. Ask
 
 - A running Paseo host and connected app on **0.22.1 or later**, with permission to manage the host. The steps below use a Linux host.
 - For the demo, Node.js on the host. You can try it without a provider account.
-- For ongoing use, the separate Duet connector or another [compatible producer](docs/integration.md) running as the same OS user as the daemon. This repository ships the review plugin. Installing it alone leaves the inbox empty.
+- For ongoing use, the [Duet connector](connector/README.md) or another [compatible producer](docs/integration.md) running as the same OS user as the daemon. Installing the plugin does not set up either one, so the inbox stays empty until you do.
 
 The plugin only handles proposals sent through this inbox. It cannot intercept direct messages to agents or require approval for every tool an agent uses.
 
@@ -102,7 +102,12 @@ Refresh the inbox. Check the host, workspace ID, agent ID, provider, text and ex
 
 ## Documentation
 
+- [Duet connector](connector/README.md) sets up the MCP server that gives Claude briefings and sends proposals here.
 - [Using and maintaining the plugin](docs/operations.md) covers permissions, workflows, creating agents, troubleshooting, updates and removal.
 - [Connector integration](docs/integration.md) defines the request format, file lifecycle, results and retry rules.
 - [Roadmap](ROADMAP.md) explains priorities, proposed milestones and how to measure progress.
 - [Plugin listing](OVERVIEW.md) summarizes what the plugin accesses and sends.
+
+## License
+
+[Apache-2.0](LICENSE)

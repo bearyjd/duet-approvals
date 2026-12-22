@@ -1,0 +1,11 @@
+[Unit]
+Description=Collect pinned project health and send Duet reminders
+[Service]
+Type=oneshot
+UMask=0077
+Environment=PATH=%h/.local/npm/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/node %h/.local/share/paseo-duet/connector.cjs monitor
+NoNewPrivileges=yes
+PrivateTmp=yes
+LimitCORE=0
+TimeoutStartSec=8min

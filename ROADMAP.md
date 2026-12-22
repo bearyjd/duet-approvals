@@ -22,7 +22,7 @@ The [registry submission](https://github.com/getpaseo/plugins/pull/6619) tracks 
 
 The empty screen now explains the separate producer and offers a sample. It cannot tell a quiet producer from one that was never set up once old files are cleaned up.
 
-- Publish a repeatable connector setup guide when a distributable connector is available.
+- Confirm the [connector setup guide](connector/README.md) works on a machine that has never run it.
 
 **Done when** a new user can install, decline a sample and identify the missing step for real proposals without reading source code.
 

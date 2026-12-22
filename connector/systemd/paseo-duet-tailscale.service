@@ -1,0 +1,20 @@
+[Unit]
+Description=Isolated userspace Tailscale node for Paseo Duet
+StartLimitIntervalSec=90
+StartLimitBurst=6
+
+[Service]
+Type=exec
+UMask=0077
+RuntimeDirectory=paseo-duet
+RuntimeDirectoryMode=0700
+StateDirectory=paseo-duet-tailscale
+StateDirectoryMode=0700
+ExecStart=/usr/sbin/tailscaled --tun=userspace-networking --socket=%t/paseo-duet/tailscaled.sock --statedir=%S/paseo-duet-tailscale --port=0 --no-logs-no-support
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=default.target

@@ -1,6 +1,7 @@
 {
   "name": "duet-review",
   "private": true,
+  "license": "Apache-2.0",
   "version": "0.1.0",
   "files": [
     "paseo-plugin.json",
@@ -8,7 +9,8 @@
     "index.client.tsx",
     "index.server.ts",
     "shared/",
-    "assets/"
+    "assets/",
+    "LICENSE"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit"
