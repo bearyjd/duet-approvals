@@ -53,7 +53,11 @@ Paseo plugins run unsandboxed. Review the code and trust the source before insta
 
 ## Quick start — decline a sample request
 
-Run the whole block in a shell on the daemon host. It writes a single proposal with fictional IDs that expires in ten minutes. Keep the terminal open for the result check.
+Open **Duet approvals**. With nothing pending, choose **Show sample**, then **Review** to see the confirmation button, and **Decline**. The sample exists only on that screen. It writes no file, records no audit event and cannot reach an agent.
+
+### Test the real inbox
+
+The screen sample does not exercise the inbox folder. To do that, write a proposal to it yourself. Run the whole block in a shell on the daemon host. It writes a single proposal with fictional IDs that expires in ten minutes. Keep the terminal open for the result check.
 
 ```sh
 result=$(node <<'NODE'

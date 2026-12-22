@@ -16,6 +16,8 @@ export const inbox = defineRpc({
   output: z.object({
     pending: z.array(task.extend({ digest: z.string() })),
     audit: z.array(z.string()),
+    dir: z.string(),
+    expired: z.number().int(),
   }),
 });
 export const decide = defineRpc({
