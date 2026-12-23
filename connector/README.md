@@ -146,6 +146,8 @@ The connector keeps its settings, priorities and monitor state in `~/.config/pas
 
 ## Develop
 
+The tests need `git` on `PATH`.
+
 ```sh
 npm ci
 npm run typecheck
