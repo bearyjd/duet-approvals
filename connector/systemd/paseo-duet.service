@@ -1,0 +1,19 @@
+[Unit]
+Description=Authenticated Paseo MCP connector for Claude Duet
+StartLimitIntervalSec=90
+StartLimitBurst=6
+
+[Service]
+Type=exec
+UMask=0077
+Environment=PATH=%h/.local/npm/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=-%h/.config/paseo-duet/listener.env
+ExecStart=/usr/bin/node %h/.local/share/paseo-duet/connector.cjs
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+LimitCORE=0
+
+[Install]
+WantedBy=default.target

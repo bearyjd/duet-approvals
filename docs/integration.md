@@ -14,7 +14,7 @@ Use `~/.config/paseo-duet/review` under the daemon user's home. Create the direc
 | `operation`   | `send` by default, `workflow` or `create`.                                                            |
 | `agentId`     | Existing agent UUID for sends and workflows. Allocate a new agent UUID for creation.                  |
 | `workspaceId` | Exact nonempty Paseo workspace ID. A display name or directory path can point to the wrong workspace. |
-| `provider`    | Existing agent's provider or its exact `provider/model` string. Creation requires `claude/sonnet`.    |
+| `provider`    | Existing agent's provider or its exact `provider/model` string, using the configured model or the one the provider reports. Creation requires `claude/sonnet`. |
 | `name`        | Required display string. An empty string displays as “Untitled”.                                      |
 | `prompt`      | 1–4,000 JavaScript string units. Include all workflow steps in this field.                            |
 | `expires`     | Absolute Unix time in milliseconds. The demo and Duet connector use ten minutes.                      |
@@ -36,7 +36,7 @@ For an existing agent, copy the identifiers from Paseo and verify the provider. 
 | `submitted` | Report acceptance. Check the thread separately for execution and completion.                         |
 | `uncertain` | Delivery may have succeeded. Ask a person to inspect the target before considering another proposal. |
 
-A timeout or missing result leaves the outcome unresolved. Expiry alone produces no result. A crash can also leave a claim behind after dispatch. Stop polling at a bounded deadline and surface the unresolved state. Never rename a claim back to pending automatically.
+A timeout or missing result leaves the outcome unresolved. Expiry alone produces no result. A crash can also leave a claim behind after dispatch. Stop polling at a bounded deadline and surface the unresolved state. The Duet connector reports a claim older than ten minutes as `uncertain` and keeps it for 24 hours. Never rename a claim back to pending automatically.
 
 ## Other files
 

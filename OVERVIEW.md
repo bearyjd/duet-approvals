@@ -12,7 +12,7 @@ An approved request can queue one prompt for an existing agent or start a Claude
 
 ## Setup
 
-Use Paseo 0.22.1 or later. Run the separate Duet connector or a compatible request producer under the daemon's OS account. The inbox stays empty until a producer writes requests. The empty screen names the host and inbox folder, and offers a screen-only sample that sends and records nothing. The README includes a local example that writes a real proposal. Creating agents requires a configured Claude provider.
+Use Paseo 0.22.1 or later. Run the Duet connector from the repository's `connector` folder, or a compatible request producer, under the daemon's OS account. The inbox stays empty until a producer writes requests. The empty screen names the host and inbox folder, and offers a screen-only sample that sends and records nothing. The README includes a local example that writes a real proposal. Creating agents requires a configured Claude provider.
 
 ## Data and permissions
 
