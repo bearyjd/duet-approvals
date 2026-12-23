@@ -37,6 +37,17 @@ export function answer(raw: unknown, tag: string) {
     return "Review this response privately in Paseo.";
   return text.slice(0, 1500);
 }
+// `paseo ls` reports an agent waiting on a permission prompt as running, so merge in the pending
+// requests from `paseo permit ls`. Only the agent ID is read from them.
+export function markPermissions(rawAgents: unknown, rawPermits: unknown) {
+  const rows = z.array(z.looseObject({ id: z.string(), status: z.string() })).parse(rawAgents);
+  const permits = z.array(z.object({ agentId: z.string() })).safeParse(rawPermits);
+  if (!permits.success) return rows.map((a) => ({ ...a, permissionsUnknown: true }));
+  const waiting = new Set(permits.data.map((p) => p.agentId));
+  return rows.map((a) =>
+    waiting.has(a.id) && a.status !== "closed" ? { ...a, status: "permission" } : a,
+  );
+}
 interface AgentState {
   status: string;
   waitingOn?: number;

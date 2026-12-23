@@ -23,10 +23,13 @@ export async function plan(
     action: string;
     agentId?: string;
   }[] = [];
+  const checked = new Set<string>();
   const rows = projects.map((w) => {
     const workspaceId = w.workspaceId;
     const local = agents.filter((a) => a.workspaceId === workspaceId);
-    const info = fresh ? cache.items.find((i) => i.workspaceId === workspaceId) : undefined;
+    // The repository name only groups sibling workspaces here. It is not part of the results.
+    const cached = fresh ? cache.items.find((i) => i.workspaceId === workspaceId) : undefined;
+    const { repo = workspaceId, ...info } = cached ?? { workspaceId, running: 0 };
     const add = (rank: number, action: string, agentId?: string) =>
       decisions.push({ workspaceId, project: w.project, rank, action, agentId });
     const permission = local.filter((a) => priority(a) === 0);
@@ -38,7 +41,10 @@ export async function plan(
     if (w.playbook?.status === "failed") add(1, "Inspect the failed playbook.");
     const item = prev.items.find((i) => i.workspaceId === workspaceId);
     if (item) add(item.due <= Date.now() ? 1 : 3, "Check your " + item.kind + " commitment.");
-    if (w.pinned) checkPulls(info?.prs, add);
+    if (w.pinned && info.prs && !checked.has(repo)) {
+      checked.add(repo);
+      checkPulls(info.prs, add);
+    }
     const running = local.filter((a) => a.status === "running").length;
     if (running > 1)
       add(3, "Check whether the " + running + " running agents share work before assigning more.");

@@ -10,7 +10,7 @@ It runs next to the Paseo daemon, listens on `127.0.0.1` only and needs a bearer
 
 - Linux, Node.js 22 or later, and the `paseo` CLI on `PATH`, run as the same user as the daemon.
 - The Duet approvals plugin, installed on that daemon, if you want proposals.
-- For the monitor, `git` and an authenticated `gh` CLI.
+- For the monitor, `git` 2.26 or later and an authenticated `gh` CLI, version 2.43 or later. Distribution packages can be older, for example 2.23 in Debian 12. With an older `gh`, release data is silently left out.
 
 ## Build and start
 
@@ -38,9 +38,9 @@ The `DUET_PUBLIC_HOST` environment variable overrides `publicHost`.
 
 ## Connect Claude
 
-Use a dedicated HTTPS hostname. Route only the exact path `/mcp` to `http://127.0.0.1:6789/mcp`, preserve the `Authorization` header, turn off body and authorization logging, and rate limit at the proxy. Either set the upstream `Host` to `127.0.0.1:6789` or set `publicHost` to the hostname. Requests with a browser `Origin` header are rejected. Never forward traffic to the daemon port.
+Use a dedicated HTTPS hostname. Route only the exact path `/mcp` to `http://127.0.0.1:6789/mcp`, preserve the `Authorization` header, turn off body and authorization logging, and rate limit at the proxy if it can. The connector limits requests itself only when `cloudflareTunnel` is on. Either set the upstream `Host` to `127.0.0.1:6789` or set `publicHost` to the hostname. Requests with a browser `Origin` header are rejected. Never forward traffic to the daemon port.
 
-A Caddy example with a placeholder domain:
+A Caddy example with a placeholder domain. It does not rate limit. Standard Caddy has no rate limiter, so add one with a plugin such as [caddy-ratelimit](https://github.com/mholt/caddy-ratelimit) or in front of Caddy:
 
 ```caddyfile
 duet.example.org {
@@ -73,9 +73,32 @@ install -m 600 dist/connector.cjs ~/.local/share/paseo-duet/connector.cjs
 cp systemd/paseo-duet.service systemd/paseo-duet-monitor.service systemd/paseo-duet-monitor.timer ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now paseo-duet.service
+loginctl enable-linger "$USER"
 ```
 
-`paseo-duet-tailscale.service` is optional. It runs a separate userspace Tailscale node for the connector. Signing it in and publishing the port are up to you.
+The last command keeps your user services running after you log out and starts them at boot. Without it, a headless or SSH host stops the connector and the monitor at logout.
+
+The units set their own `PATH`: `~/.local/npm/bin`, `/usr/local/bin`, `/usr/bin` and `/bin`. `paseo` must be in one of these, and so must `git` and `gh` for the monitor. If `command -v paseo` shows another folder, run `systemctl --user edit paseo-duet.service` and add it, then do the same for `paseo-duet-monitor.service`:
+
+```ini
+[Service]
+Environment=PATH=%h/.npm-global/bin:/usr/local/bin:/usr/bin:/bin
+```
+
+Restart the service afterwards. When `paseo` is missing, `journalctl --user -u paseo-duet.service` shows `Cannot run paseo`.
+
+### Tailscale
+
+`paseo-duet-tailscale.service` is optional. It runs a separate userspace Tailscale node for the connector. [Install Tailscale](https://tailscale.com/download/linux) first. The unit expects `/usr/sbin/tailscaled`.
+
+```sh
+cp systemd/paseo-duet-tailscale.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now paseo-duet-tailscale.service
+tailscale --socket="$XDG_RUNTIME_DIR/paseo-duet/tailscaled.sock" up
+```
+
+`up` prints a sign-in link. This node has its own socket, so pass the same `--socket` option to every `tailscale` command meant for it. Publishing the port is up to you.
 
 ## Monitor
 
@@ -85,11 +108,11 @@ The monitor is optional. It adds repository health to briefings and sends phone 
 systemctl --user enable --now paseo-duet-monitor.timer
 ```
 
-Every 15 minutes it scans pinned projects with Git and `gh`: up to 30 open pull requests per GitHub repository and the latest release. Data older than an hour is ignored. It alerts your active Paseo push subscriptions on changes, and at the first such scan after noon UTC, at most once per half hour. The first scan only sets a baseline. Disable the timer to stop it.
+Every 15 minutes it scans pinned projects with Git and `gh`: up to 30 open pull requests per GitHub repository and the latest release. Data older than an hour is ignored. It alerts your active Paseo push subscriptions on changes, and at the first such scan after noon UTC, at most once per half hour. Alerts that arrive sooner wait for the next push, and a failed push is retried at the next scan. The first scan only sets a baseline. Uncommitted changes are not counted in a repository whose own Git config defines filters, because counting them would run those commands. Disable the timer to stop it.
 
 ## What it reads and sends
 
-**Claude receives** agent names, IDs, providers, status, timestamps and waiting counts, workspace and project names, progress counts and Workboard stages, pull request numbers and check results, your recorded priorities, and counts of recent tool use by category. It does not receive transcripts, tool arguments or output. Names can contain sensitive text.
+**Claude receives** agent names, IDs, providers, status, timestamps and waiting counts, whether an agent is waiting for a permission, workspace and project names, progress counts, Workboard stages and the status and time of the latest Playbooks run, pull request numbers, review state and check results, your recorded priorities, and counts of recent tool use by category. With the monitor on, it also receives each pinned project's number of uncommitted changes, last commit time, and latest release time and whether that is a prerelease. It does not receive file names, commit messages, transcripts, tool arguments or output. Names can contain sensitive text.
 
 **With a coordinator agent,** Claude also receives that agent's reply to its own request. A filter withholds replies that look like they contain secrets or paths. It cannot catch everything.
 
@@ -97,7 +120,7 @@ Every 15 minutes it scans pinned projects with Git and `gh`: up to 30 open pull 
 
 **On your machine** it reads these, and a Paseo or plugin update can change any of them:
 
-- `paseo` CLI output, including the last 40 events of an agent.
+- `paseo` CLI output, including pending permission requests and the last 40 events of an agent.
 - `~/.paseo/projects/workspaces.v2.json` for pins.
 - `~/.paseo/push-tokens.json` for alerts.
 - `~/.paseo/agents/` for the coordinator's saved settings.
@@ -119,7 +142,7 @@ The connector compares that saved record before each send and blocks if it chang
 
 ## Data and cleanup
 
-The connector keeps its settings, priorities and monitor state in `~/.config/paseo-duet`. Proposals, results and daily audit files are in its `review` folder, which the plugin shares. The connector removes expired items every minute and audit files older than 14 days.
+The connector keeps its settings, priorities and monitor state in `~/.config/paseo-duet`. Proposals, results and daily audit files are in its `review` folder, which the plugin shares. The connector removes expired items every minute and audit files older than 14 days. It keeps an unfinished decision for 24 hours and reports it as `uncertain` after ten minutes. Rejected requests are counted in one audit line a minute.
 
 ## Develop
 

@@ -46,6 +46,7 @@ const agents = z.array(
     workspaceId: z.string().nullish(),
     updatedAt: z.string(),
     waitingOn: z.number().optional(),
+    permissionsUnknown: z.boolean().optional(),
     archivedAt: z.string().nullish(),
   }),
 );
@@ -146,6 +147,7 @@ function tools(config: Settings, backend: Backend, receipts: Receipts, event: st
           workspaceId: a.workspaceId,
           updatedAt: a.updatedAt,
           waitingOn: a.waitingOn,
+          permissionsUnknown: a.permissionsUnknown,
           canSend: config.writableAgents.includes(a.id),
         })),
     );
@@ -311,11 +313,14 @@ function tools(config: Settings, backend: Backend, receipts: Receipts, event: st
     },
     async ({ workspaceId, limit, scope }) =>
       run(async () => {
-        const [all, raw] = await Promise.all([
+        const [all, known] = await Promise.all([
           active(workspaceId),
-          backend.workspaces().catch(() => []),
+          backend
+            .workspaces()
+            .then((raw) => workspaces.parse(raw))
+            .catch(() => undefined),
         ]);
-        const projects = workspaces.safeParse(raw).data ?? [];
+        const projects = known ?? [];
         const { rows, alerts, inScope, signals, outside, coverage } = selectFocus(
           all.filter((a) => !logs || !a.canSend),
           projects,
@@ -336,7 +341,13 @@ function tools(config: Settings, backend: Backend, receipts: Receipts, event: st
             )
           : [];
         const report = store
-          ? await plan(store, inScope, rows, scope === "priority" && workspaceId === undefined)
+          ? await plan(
+              store,
+              inScope,
+              rows,
+              // A failed workspace read must not replace the baseline for the next comparison.
+              !!known && scope === "priority" && workspaceId === undefined,
+            )
           : undefined;
         const lead = focus[0];
         const action = recommend(lead, recent[0]?.counts);
@@ -345,6 +356,8 @@ function tools(config: Settings, backend: Backend, receipts: Receipts, event: st
         const pick = report?.top ?? pluginAction(signals, lead);
         return {
           scope: coverage,
+          workspacesAvailable: !!known,
+          permissionsAvailable: !all.some((a) => a.permissionsUnknown),
           executive: report && {
             since: report.previousBriefing,
             changes: report.changes.slice(0, 6),
@@ -412,6 +425,80 @@ function tools(config: Settings, backend: Backend, receipts: Receipts, event: st
         );
       }),
   );
+  if (review) {
+    if (store) {
+      server.registerTool(
+        "propose_agent_creation",
+        {
+          description:
+            "After verbal confirmation request a new Claude Sonnet agent in a pinned workspace. Requires private approval before creation.",
+          inputSchema: { workspaceId: z.string().min(1).max(256), prompt: taskPrompt },
+        },
+        async ({ workspaceId, prompt }) =>
+          run(async () => {
+            const w = workspaces
+              .parse(await backend.workspaces())
+              .find((x) => x.workspaceId === workspaceId && x.pinned);
+            if (!w) throw Error();
+            return review.propose(
+              {
+                id: randomUUID(),
+                workspaceId,
+                provider: "claude/sonnet",
+                name: w.project + " · " + w.name,
+              },
+              prompt,
+              "create",
+            );
+          }),
+      );
+      server.registerTool(
+        "propose_workflow",
+        {
+          description:
+            "After verbal confirmation submit 2–6 steps as one exact instruction for one existing agent. Requires private approval. No automatic follow-up.",
+          inputSchema: { agentId: id, steps: z.array(taskPrompt).min(2).max(6) },
+        },
+        async ({ agentId, steps }) =>
+          run(async () => {
+            const a = (await active()).find((x) => x.id === agentId);
+            if (!a || a.canSend || !a.workspaceId || a.status === "closed") throw Error();
+            return review.propose(
+              a,
+              taskPrompt.parse(
+                steps.map((step, index) => String(index + 1) + ". " + step).join("\n"),
+              ),
+              "workflow",
+            );
+          }),
+      );
+    }
+    server.registerTool(
+      "propose_task",
+      {
+        description:
+          "After verbal confirmation, propose a task for another agent. A person must review the exact text and approve it in Paseo within ten minutes. Never claim it ran.",
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+        inputSchema: { agentId: id, prompt: taskPrompt },
+      },
+      async ({ agentId, prompt }) =>
+        run(async () => {
+          const target = (await active()).find((row) => row.id === agentId);
+          if (!target || target.canSend || !target.workspaceId || target.status === "closed")
+            throw Error("Unavailable");
+          return review.propose(target, prompt);
+        }),
+    );
+    server.registerTool(
+      "get_proposal_status",
+      {
+        description: "Check a proposal. Submitted means queued, not completed.",
+        annotations: read,
+        inputSchema: { proposalId: id },
+      },
+      async ({ proposalId }) => run(async () => review.status(proposalId)),
+    );
+  }
   if (config.writableAgents.length) {
     if (logs)
       server.registerTool(
@@ -438,80 +525,6 @@ function tools(config: Settings, backend: Backend, receipts: Receipts, event: st
             return text ? { status: "answered", reply: text } : { status: "check Paseo" };
           }),
       );
-    if (review) {
-      if (store) {
-        server.registerTool(
-          "propose_agent_creation",
-          {
-            description:
-              "After verbal confirmation request a new Claude Sonnet agent in a pinned workspace. Requires private approval before creation.",
-            inputSchema: { workspaceId: z.string().min(1).max(256), prompt: taskPrompt },
-          },
-          async ({ workspaceId, prompt }) =>
-            run(async () => {
-              const w = workspaces
-                .parse(await backend.workspaces())
-                .find((x) => x.workspaceId === workspaceId && x.pinned);
-              if (!w) throw Error();
-              return review.propose(
-                {
-                  id: randomUUID(),
-                  workspaceId,
-                  provider: "claude/sonnet",
-                  name: w.project + " · " + w.name,
-                },
-                prompt,
-                "create",
-              );
-            }),
-        );
-        server.registerTool(
-          "propose_workflow",
-          {
-            description:
-              "After verbal confirmation submit 2–6 steps as one exact instruction for one existing agent. Requires private approval. No automatic follow-up.",
-            inputSchema: { agentId: id, steps: z.array(taskPrompt).min(2).max(6) },
-          },
-          async ({ agentId, steps }) =>
-            run(async () => {
-              const a = (await active()).find((x) => x.id === agentId);
-              if (!a || a.canSend || !a.workspaceId || a.status === "closed") throw Error();
-              return review.propose(
-                a,
-                taskPrompt.parse(
-                  steps.map((step, index) => String(index + 1) + ". " + step).join("\n"),
-                ),
-                "workflow",
-              );
-            }),
-        );
-      }
-      server.registerTool(
-        "propose_task",
-        {
-          description:
-            "After verbal confirmation, propose a task for another agent. A person must review the exact text and approve it in Paseo within ten minutes. Never claim it ran.",
-          annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
-          inputSchema: { agentId: id, prompt: taskPrompt },
-        },
-        async ({ agentId, prompt }) =>
-          run(async () => {
-            const target = (await active()).find((row) => row.id === agentId);
-            if (!target || target.canSend || !target.workspaceId || target.status === "closed")
-              throw Error("Unavailable");
-            return review.propose(target, prompt);
-          }),
-      );
-      server.registerTool(
-        "get_proposal_status",
-        {
-          description: "Check a proposal. Submitted means queued, not completed.",
-          annotations: read,
-          inputSchema: { proposalId: id },
-        },
-        async ({ proposalId }) => run(async () => review.status(proposalId)),
-      );
-    }
     server.registerTool(
       "send_agent_prompt",
       {
@@ -565,6 +578,25 @@ export function createDuetConnector(options: Settings, backend: Backend) {
   const failed = new Map<string, number>();
   let resetAt = Date.now() + 60000;
   let authenticated = 0;
+  // Callers without the key must not be able to grow the audit file, so rejected requests are
+  // counted and written as one line a minute.
+  const rejected = new Map<number, number>();
+  async function audit(outcome: string) {
+    try {
+      await backend.review?.audit("http", outcome);
+    } catch {
+      console.error("Duet audit write failed");
+    }
+  }
+  function countRejected(status: number) {
+    if (!rejected.size)
+      setTimeout(() => {
+        const summary = [...rejected].map(([code, count]) => count + "x " + code).join(", ");
+        rejected.clear();
+        void audit("rejected " + summary);
+      }, 60000).unref();
+    rejected.set(status, (rejected.get(status) ?? 0) + 1);
+  }
   function limited(ip: string, valid: boolean) {
     const now = Date.now();
     if (now >= resetAt) {
@@ -634,12 +666,10 @@ export function createDuetConnector(options: Settings, backend: Backend) {
   app.all(
     "/mcp",
     (req, res, next) => {
-      res.once("finish", async () => {
-        try {
-          await backend.review?.audit("http", String(res.statusCode));
-        } catch {
-          console.error("Duet audit write failed");
-        }
+      let accepted = false;
+      res.once("finish", () => {
+        if (accepted) void audit(String(res.statusCode));
+        else countRejected(res.statusCode);
       });
       res.set("Cache-Control", "no-store");
       const ip = req.get("cf-connecting-ip") ?? "";
@@ -667,6 +697,7 @@ export function createDuetConnector(options: Settings, backend: Backend) {
         res.sendStatus(429);
         return;
       }
+      accepted = true;
       pending++;
       res.once("close", () => {
         pending--;
@@ -675,6 +706,11 @@ export function createDuetConnector(options: Settings, backend: Backend) {
     },
     express.json({ limit: "32kb", inflate: false }),
     (req, res) => {
+      // A batch would run many tool calls as one request, past the rate and concurrency limits.
+      if (Array.isArray(req.body)) {
+        res.sendStatus(400);
+        return;
+      }
       void serve(req, res).catch(() => {
         if (!res.headersSent) res.sendStatus(503);
         else res.end();

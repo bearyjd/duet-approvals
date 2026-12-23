@@ -1,8 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { appendFile, mkdir, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 const decision = z.enum(["declined", "submitted", "uncertain", "stale"]);
+// A claim has no expiry of its own. Renaming the proposal sets its change time.
+async function claimAge(path: string) {
+  return Date.now() - (await stat(path)).ctimeMs;
+}
 export async function reviewStore(dir: string) {
   await mkdir(dir, { recursive: true, mode: 0o700 });
   async function audit(event: string, outcome: string, id?: string) {
@@ -19,10 +23,13 @@ export async function reviewStore(dir: string) {
       const path = join(dir, name);
       try {
         if (/^\d{4}-\d\d-\d\d\.jsonl$/.test(name) && name.slice(0, 10) < cutoff) await unlink(path);
-        if (/^[a-f0-9-]{36}\.(pending|result|claimed|tmp|turn)$/.test(name)) {
+        if (/^[a-f0-9-]{36}\.(pending|result|tmp|turn)$/.test(name)) {
           const data = JSON.parse(await readFile(path, "utf8"));
           if ((data.expires ?? data.at + 86400000) <= Date.now()) await unlink(path);
         }
+        // A leftover claim is the only evidence that a prompt may have been delivered.
+        if (/^[a-f0-9-]{36}\.claimed$/.test(name) && (await claimAge(path)) > 86400000)
+          await unlink(path);
       } catch {
         /* A reviewer can move the file while cleanup is running. */
       }
@@ -65,10 +72,15 @@ export async function reviewStore(dir: string) {
     const id = z.string().uuid().parse(raw);
     for (const ext of ["result", "claimed", "pending"]) {
       try {
-        const row = JSON.parse(await readFile(join(dir, id + "." + ext), "utf8"));
+        const path = join(dir, id + "." + ext);
+        if (ext === "claimed")
+          return {
+            status: (await claimAge(path)) > 600000 ? "uncertain" : "decision in progress",
+          };
+        const row = JSON.parse(await readFile(path, "utf8"));
         if (row.expires <= Date.now()) continue;
         if (ext === "result") return { status: decision.parse(row.status) };
-        return { status: ext === "pending" ? "pending" : "decision in progress" };
+        return { status: "pending" };
       } catch {
         continue;
       }

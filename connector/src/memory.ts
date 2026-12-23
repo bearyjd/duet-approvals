@@ -17,8 +17,19 @@ async function load(dir: string, key: string) {
     throw e;
   }
 }
+const pullRows = z.array(
+  z.object({
+    number: z.number(),
+    ci: z.enum(["passed", "failed", "unknown", "incomplete"]),
+    draft: z.boolean(),
+    reviewRequired: z.boolean(),
+    changesRequested: z.boolean(),
+    clean: z.boolean(),
+  }),
+);
 const health = z.object({
   workspaceId: z.string(),
+  repo: z.string().optional(),
   running: z.number(),
   dirty: z.number().optional(),
   commitAt: z.string().datetime().optional(),
@@ -26,18 +37,7 @@ const health = z.object({
   blocked: z.boolean().optional(),
   attention: z.boolean().optional(),
   release: z.object({ publishedAt: z.string().datetime(), isPrerelease: z.boolean() }).optional(),
-  prs: z
-    .array(
-      z.object({
-        number: z.number(),
-        ci: z.enum(["passed", "failed", "unknown", "incomplete"]),
-        draft: z.boolean(),
-        reviewRequired: z.boolean(),
-        changesRequested: z.boolean(),
-        clean: z.boolean(),
-      }),
-    )
-    .optional(),
+  prs: pullRows.optional(),
 });
 export async function loadHealth(dir: string) {
   return z
@@ -46,6 +46,10 @@ export async function loadHealth(dir: string) {
       sent: z.number().default(0),
       day: z.string().default(""),
       alerts: z.array(z.string()).default([]),
+      // One-time alerts that no push has carried yet.
+      pending: z.array(z.string()).default([]),
+      // Last successful pull request read for each repository.
+      pulls: z.record(z.string(), pullRows).default({}),
       items: z.array(health).default([]),
     })
     .parse(await load(dir, "health"));
@@ -100,7 +104,9 @@ export function memory(dir: string) {
     async changes(rows: Snapshot) {
       const prev = await read();
       if (!prev.at) return [];
-      return state.shape.rows.parse(rows).flatMap((row) => {
+      // Saved rows lose undefined keys in JSON. Drop them here too or equal rows look changed.
+      const current = state.shape.rows.parse(JSON.parse(JSON.stringify(rows)));
+      return current.flatMap((row) => {
         const before = prev.rows.find((r) => r.workspaceId === row.workspaceId);
         return isDeepStrictEqual(row, before) ? [] : [{ before, now: row }];
       });
