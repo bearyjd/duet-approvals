@@ -28,6 +28,8 @@ The milestones below are proposals in priority order, with no committed release 
 
 ## 1. Make every approval trustworthy
 
+**Built on December 24, 2026** in [#8](https://github.com/bearyjd/duet-approvals/pull/8). It has been tested on a real daemon and in the web interface with a stand-in agent, but not in the native apps or with a real provider.
+
 Two agents can share a name, and a second send after a dropped connection could duplicate work.
 
 - Show the workspace, agent and model resolved from Paseo beside the proposal's own labels. Flag differences.
