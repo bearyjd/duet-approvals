@@ -462,7 +462,7 @@ function tools(config: Settings, backend: Backend, receipts: Receipts, event: st
         async ({ agentId, steps }) =>
           run(async () => {
             const a = (await active()).find((x) => x.id === agentId);
-            if (!a || a.canSend || !a.workspaceId || a.status === "closed") throw Error();
+            if (!a || a.canSend || !a.workspaceId) throw Error();
             return review.propose(
               a,
               taskPrompt.parse(
@@ -484,7 +484,7 @@ function tools(config: Settings, backend: Backend, receipts: Receipts, event: st
       async ({ agentId, prompt }) =>
         run(async () => {
           const target = (await active()).find((row) => row.id === agentId);
-          if (!target || target.canSend || !target.workspaceId || target.status === "closed")
+          if (!target || target.canSend || !target.workspaceId)
             throw Error("Unavailable");
           return review.propose(target, prompt);
         }),

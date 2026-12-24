@@ -26,8 +26,8 @@ For an existing agent, copy the identifiers from Paseo and verify the provider. 
 ## Read the outcome
 
 1. The inbox lists unexpired proposals. The first decision claims the pending file by renaming it to `<id>.claimed`. Competing decisions cannot claim that same pending file again.
-2. The plugin checks the reviewed contents and expiry. For approval, it also validates the prompt and refreshes the current target. Existing agents must be open, unarchived and in the expected workspace.
-3. On normal completion it writes `<id>.result` and removes the claim. Read the JSON object, which contains `status` and `expires`. Result expiry is 24 hours after the decision, independent of proposal expiry.
+2. The plugin checks the reviewed contents and expiry. For approval, it also validates the prompt and looks up the target again. Existing agents must be unarchived and in the expected workspace. A closed agent is allowed: the screen says that approving reopens it, and Paseo resumes it on the send. The agent's workspace, directory, model, permission mode and open state must match what the reviewer saw. If they changed, or Paseo cannot be reached, before the claim, nothing is sent and the request stays pending for another review.
+3. On normal completion it writes `<id>.result` and removes the claim. Read the JSON object, which contains `status`, `expires` and, when a request was refused, a short `reason` code. It also holds the proposal's `name`, `agentId` and `operation` and the decision time `at`, which the plugin uses to list recent decisions. Result expiry is 24 hours after the decision, independent of proposal expiry.
 
 | Status      | Producer behavior                                                                                    |
 | ----------- | ---------------------------------------------------------------------------------------------------- |
@@ -43,7 +43,7 @@ A timeout or missing result leaves the outcome unresolved. Expiry alone produces
 - `YYYY-MM-DD.jsonl` contains UTC audit events. Use the result file for decisions. The plugin may record an intermediate approval before the final status.
 - `<agentId>.turn` contains the latest `kind` and `at` timestamp in milliseconds. A later turn overwrites it. It has no request ID, so it cannot confirm completion of a specific proposal.
 
-The plugin does not schedule cleanup. Set a retention policy for expired proposals, results, turn records and audit files. Coordinate cleanup with active reviews. Keep malformed files outside the inbox during investigation.
+A pending file that cannot be read, or whose `id` differs from its file name, is named on the screen and skipped. Other requests stay reviewable. The plugin does not schedule cleanup. Set a retention policy for expired proposals, results, turn records and audit files. Coordinate cleanup with active reviews. Keep malformed files outside the inbox during investigation.
 
 ## Develop locally
 
@@ -52,8 +52,9 @@ Clone the repository and run these commands in its root with Node.js and npm ava
 ```sh
 npm ci --ignore-scripts
 npm run typecheck
+npm test
 ```
 
 Paseo supplies runtime libraries. In a separate test host with plugins enabled, install the checkout with `paseo plugin add "$PWD"`. Use a separate OS home to isolate the review files. A separate daemon configuration alone still shares the same user's review directory.
 
-The [schema](../shared/contracts.ts) defines the RPC inputs and outputs. The [server](../index.server.ts) handles claims and dispatch. The [client](../index.client.tsx) renders the review and decision controls. Verify changes with the decline demo before testing sends in a disposable workspace.
+The [schema](../shared/contracts.ts) defines the RPC inputs and outputs. The [review module](../server/reviews.ts) handles target lookup, claims and dispatch. The [client](../index.client.tsx) renders the review and decision controls. Verify changes with the decline demo before testing sends in a disposable workspace.

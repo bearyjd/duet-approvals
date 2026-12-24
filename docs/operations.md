@@ -28,7 +28,7 @@ On the intended host, open a workspace and choose **Command Center → Duet appr
 
 **Review** reveals the final button. **Approve and send** or **Create and send** authorizes dispatch. **Decline** discards the request. To change the text or target, decline and request a new proposal. You cannot edit the proposal in the inbox or undo a send from this screen.
 
-Treat the name and prompt as untrusted input. The plugin checks IDs and provider details against Paseo before dispatch. The display name comes from the producer. An existing agent keeps its permissions, so approving one prompt may let it edit files or run tools. Prompts and resulting tool output may reach the agent's provider.
+Treat the prompt as untrusted input. The agent, workspace, model and permission mode on the screen come from Paseo, and a warning appears when the producer used a different agent name. The plugin checks them again before dispatch. An existing agent keeps its permissions, so approving one prompt may let it edit files or run tools. Prompts and resulting tool output may reach the agent's provider.
 
 ## Troubleshooting
 
@@ -37,10 +37,13 @@ Treat the name and prompt as untrusted input. The plugin checks IDs and provider
 | Plugin ID already configured | Inspect the source with `paseo plugin ls duet-review` before switching installations.                                                                                                                                       |
 | Command missing              | Check **Enable plugins**, the host, the running status and the app's client approval. Open a workspace on that host.                                                                                                        |
 | No pending requests          | Select **Refresh**. The screen shows the host, inbox folder and number of expired proposals left in it. Try the [real inbox demo](../README.md#test-the-real-inbox). If it appears, check the producer's OS user, home directory, file name, expiry and clock.                                                                                                 |
-| Cannot load requests         | Check daemon management rights, plugin logs and directory access. A malformed pending file or audit line can prevent the entire list from loading. Stop the faulty producer and isolate the invalid file before refreshing. |
-| Stale                        | The request may have changed, expired or failed validation. Check the target still exists, is open and matches the workspace and provider. Request a fresh proposal after fixing the cause.                                 |
-| Decision unavailable         | Another reviewer may have claimed it or the connection may have failed. Refresh, check the result and inspect the target thread.                                                                                            |
-| Uncertain delivery           | Check the target thread or newly created agent before doing anything else. A send can succeed even when its acknowledgement is lost. Never resend automatically.                                                            |
+| Cannot load requests         | Check daemon management rights, plugin logs and directory access. |
+| Request files cannot be read | The screen names each file and still shows the other requests. Stop the faulty producer, then move the file out of the inbox.                                                                                                |
+| Review the request again     | The agent's workspace, directory, model, permission mode or open state changed after you loaded the request, or Paseo could not be reached. Nothing was sent. Check the target shown now.                                               |
+| Agent is closed              | Paseo closes idle agents when the daemon restarts. Approving with **Reopen and send** resumes the agent. If its provider cannot resume, delivery is reported as unknown. Archived agents are refused.                         |
+| Stale                        | Shown as **Not sent** with the reason. Fix the cause and ask for a fresh proposal. |
+| Decision unavailable         | The connection may have failed. Refresh, then check **Recent decisions** and the conversation before approving anything again. |
+| Uncertain delivery           | Listed first under **Recent decisions**. Choose **Open conversation** and look for the text before doing anything else. A send can succeed even when its acknowledgement is lost. Never resend automatically. |
 | Submitted but no reply       | Inspect the agent queue, active turn and provider state. A submitted prompt can still fail during execution.                                                                                                                |
 
 ## Data and cleanup
