@@ -3,6 +3,8 @@ import { appendFile, mkdir, readdir, readFile, rename, stat, unlink, writeFile }
 import { join } from "node:path";
 import { z } from "zod";
 const decision = z.enum(["declined", "submitted", "uncertain", "stale"]);
+// The plugin writes a short code such as "target-changed". Anything else is left out.
+const refusal = z.string().regex(/^[a-z-]{1,40}$/);
 // A claim has no expiry of its own. Renaming the proposal sets its change time.
 async function claimAge(path: string) {
   return Date.now() - (await stat(path)).ctimeMs;
@@ -79,7 +81,10 @@ export async function reviewStore(dir: string) {
           };
         const row = JSON.parse(await readFile(path, "utf8"));
         if (row.expires <= Date.now()) continue;
-        if (ext === "result") return { status: decision.parse(row.status) };
+        if (ext === "result") {
+          const reason = refusal.safeParse(row.reason).data;
+          return { status: decision.parse(row.status), ...(reason && { reason }) };
+        }
         return { status: "pending" };
       } catch {
         continue;

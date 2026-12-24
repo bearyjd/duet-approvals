@@ -84,7 +84,7 @@ NODE
 printf 'Result file: %s\n' "$result"
 ```
 
-In **Duet approvals**, choose **Refresh**. Find **Release notes demo** in `docs-site`. Select **Review** to reveal the confirmation button. Choose **Decline**. The request should disappear and a decline should appear under **Recent audit events**. No agent receives a prompt.
+In **Duet approvals**, choose **Refresh**. Find the request for workspace `docs-site`. It says that Paseo cannot find the agent, because the IDs are fictional, so it offers no send button. Choose **Decline**. The request should disappear and **Release notes demo** should appear as declined under **Recent decisions**. No agent receives a prompt.
 
 In the same terminal, check the result.
 
@@ -98,7 +98,7 @@ Look for `"status":"declined"`. The demo leaves this result and an audit entry o
 
 Ask your configured producer to propose a read-only task for a known agent. For example, “Propose a message to the website release agent asking it to summarize the last commit without editing files.”
 
-Refresh the inbox. Check the host, workspace ID, agent ID, provider, text and expiry. Choose **Review → Approve and send** only if they match your intent. Open the agent thread to verify delivery. A busy agent can queue the prompt. **Submitted** means Paseo accepted the request. The agent may still be working.
+Refresh the inbox. The screen shows the agent, workspace, model and permission mode that Paseo reports, and warns when the request uses a different agent name. Check them with the text and expiry. Choose **Review → Approve and send** only if they match your intent. If the target changes before you approve, nothing is sent and you review it again. Use **Open conversation** under **Recent decisions** to verify delivery. A busy agent can queue the prompt. **Submitted** means Paseo accepted the request. The agent may still be working.
 
 ## Documentation
 
