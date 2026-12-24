@@ -42,6 +42,8 @@ Two agents can share a name, and a second send after a dropped connection could 
 
 ## 2. Decide what the connector should be
 
+**Measured on December 24, 2026. Three days of use still to go.** Every decision Duet offered that day came from data Paseo's read-only MCP does not provide. We recommend reducing the connector to briefings and proposals beside Paseo's MCP, which `besidePaseoMcp` now does. The [comparison](docs/briefing-comparison.md) has the results, the limits and a short trial that settles whether the briefing stays.
+
 The connector is a separate service with its own key and tunnel, and it reads private Paseo files that any update can change.
 
 - Compare three options on the same real work: Duet's briefing, Paseo's read-only MCP with a saved prompt, and Follow-up. Record the time to a useful decision, how often the recommendation was right, and which one people return to.

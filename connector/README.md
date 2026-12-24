@@ -33,6 +33,7 @@ node dist/connector.cjs
 | `cloudflareTunnel`     | `false`             | Require Cloudflare's forwarding headers and rate limit.        |
 | `writableAgents`       | `[]`                | At most one coordinator agent ID. Empty means no direct sends. |
 | `coordinatorDirectory` | `~/DuetCoordinator` | Absolute working directory of the coordinator agent.           |
+| `besidePaseoMcp`       | `false`             | Leave out the lookup tools that Paseo's MCP server also has.   |
 
 The `DUET_PUBLIC_HOST` environment variable overrides `publicHost`.
 
@@ -56,6 +57,12 @@ duet.example.org {
 ```
 
 In Claude, open **Customize → Connectors → Add → Custom → Web**. Enter the HTTPS URL ending in `/mcp`, choose API key with `Authorization: Bearer`, and enter the `key` value. See [Anthropic's guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp). Then ask it to list your active Paseo workspaces.
+
+### Beside Paseo's MCP server
+
+[Paseo's MCP server](https://paseo.sh/docs/mcp) can already look up workspaces and agents. To use both, give Claude **Read-only** access there, set `besidePaseoMcp` to `true` here and restart the connector. Duet then offers only briefings, handoffs, priorities and proposals. Agent and workspace IDs are the same in both.
+
+Paseo's read-only access includes conversation text and terminal output, which Duet never returns. Do not choose **Orchestrate** or **Full**: they let Claude send prompts without a Duet approval. See [how the two compare](../docs/briefing-comparison.md).
 
 ### Cloudflare Tunnel
 

@@ -237,10 +237,23 @@ export async function enrich(raw: unknown) {
   return rows;
 }
 
+const day = 86400000;
+function age(at: string) {
+  const days = Math.floor((Date.now() - Date.parse(at)) / day);
+  if (!(days >= 1)) return "";
+  return " Progress was last updated " + (days === 1 ? "a day" : days + " days") + " ago.";
+}
+// Progress keeps a blocker until an agent clears it, so an old one may already be resolved. An
+// unanswered question still waits for a person however old it is.
+export function oldBlocker(w: Workspace) {
+  const p = w.progress;
+  return !!p && !p.finished && !p.questions && !!(p.blocked || p.stuck) && age(p.updatedAt) !== "";
+}
 export function attention(w: Workspace) {
   const p = w.progress;
   if (p && !p.finished) {
-    if (p.questions) return "Answer the open Progress question in Paseo.";
+    if (p.questions) return "Answer the open Progress question in Paseo." + age(p.updatedAt);
+    if (oldBlocker(w)) return "Check whether the Progress blocker still applies." + age(p.updatedAt);
     if (p.blocked || p.stuck) return "Check the blocker in Progress before assigning more work.";
   }
   if (w.playbook?.status === "waiting_gate") return "Check the waiting gate in Playbooks.";
