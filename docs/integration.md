@@ -26,7 +26,7 @@ For an existing agent, copy the identifiers from Paseo and verify the provider. 
 ## Read the outcome
 
 1. The inbox lists unexpired proposals. The first decision claims the pending file by renaming it to `<id>.claimed`. Competing decisions cannot claim that same pending file again.
-2. The plugin checks the reviewed contents and expiry. For approval, it also validates the prompt and looks up the target again. Existing agents must be open, unarchived and in the expected workspace. The agent's workspace, directory, model and permission mode must match what the reviewer saw. If they changed, or Paseo cannot be reached, before the claim, nothing is sent and the request stays pending for another review.
+2. The plugin checks the reviewed contents and expiry. For approval, it also validates the prompt and looks up the target again. Existing agents must be unarchived and in the expected workspace. A closed agent is allowed: the screen says that approving reopens it, and Paseo resumes it on the send. The agent's workspace, directory, model, permission mode and open state must match what the reviewer saw. If they changed, or Paseo cannot be reached, before the claim, nothing is sent and the request stays pending for another review.
 3. On normal completion it writes `<id>.result` and removes the claim. Read the JSON object, which contains `status`, `expires` and, when a request was refused, a short `reason` code. It also holds the proposal's `name`, `agentId` and `operation` and the decision time `at`, which the plugin uses to list recent decisions. Result expiry is 24 hours after the decision, independent of proposal expiry.
 
 | Status      | Producer behavior                                                                                    |

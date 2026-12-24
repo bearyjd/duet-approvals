@@ -74,6 +74,7 @@ async function lookUp(paseo: Paseo, row: Row): Promise<Target> {
       workspaceId: row.workspaceId,
       model: "claude/sonnet",
       mode: "default",
+      reopens: false,
       blocked: ready ? text : "workspace-unavailable",
       proposedName: null,
     };
@@ -87,19 +88,30 @@ async function lookUp(paseo: Paseo, row: Row): Promise<Target> {
       workspaceId: null,
       model: null,
       mode: null,
+      reopens: false,
       blocked: "agent-missing",
       proposedName: null,
     };
   const model = agent.runtimeInfo?.model ?? agent.model;
+  // Paseo closes idle sessions, for example when the daemon restarts, and resumes them on a send.
+  const reopens = agent.status === "closed" && !agent.archivedAt;
   let blocked: Reason | null = text;
   if (agent.workspaceId !== row.workspaceId) blocked = "workspace-mismatch";
-  else if (agent.archivedAt || agent.status === "closed") blocked = "agent-closed";
+  else if (agent.archivedAt) blocked = "agent-archived";
   else if (!matchesProvider(agent, row.provider)) blocked = "model-mismatch";
   return {
     // Everything that decides where the prompt goes and what it may do there. Titles are left
     // out because agents rename themselves while they work.
     key: hash(
-      JSON.stringify([agent.id, agent.workspaceId, agent.cwd, agent.provider, model, agent.currentModeId]),
+      JSON.stringify([
+        agent.id,
+        agent.workspaceId,
+        agent.cwd,
+        agent.provider,
+        model,
+        agent.currentModeId,
+        reopens,
+      ]),
     ),
     agent: agent.title,
     // Where the agent really is, even when the request names another workspace.
@@ -107,6 +119,7 @@ async function lookUp(paseo: Paseo, row: Row): Promise<Target> {
     workspaceId: agent.workspaceId ?? null,
     model: model ? agent.provider + "/" + model : agent.provider,
     mode: agent.currentModeId,
+    reopens,
     blocked,
     proposedName: row.name && agent.title && row.name !== agent.title ? row.name : null,
   };
@@ -147,6 +160,7 @@ export function createReviews(dir: string, lookupMs = 5000) {
         workspaceId: null,
         model: null,
         mode: null,
+        reopens: false,
         blocked: "lookup-failed",
         proposedName: null,
       };

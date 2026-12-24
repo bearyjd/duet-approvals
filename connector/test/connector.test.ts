@@ -457,7 +457,8 @@ test.each([[[]], [[coordinator]]])(
           {
             id: worker,
             provider: "codex",
-            status: "idle",
+            // Paseo closes idle agents on a restart. They can still be proposed to.
+            status: writableAgents.length ? "idle" : "closed",
             updatedAt: "now",
             workspaceId: "work",
           },

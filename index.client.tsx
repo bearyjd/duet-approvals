@@ -11,11 +11,12 @@ const reasons: Record<Reason, string> = {
   "request-changed": "The request changed after it was shown.",
   "text-not-allowed": "The text starts with a slash command or contains hidden characters.",
   "agent-missing": "Paseo cannot find this agent.",
-  "agent-closed": "Paseo reports this agent as closed or archived. That can happen after the daemon restarts.",
+  "agent-archived": "This agent is archived.",
   "workspace-mismatch": "The request names a different workspace from the one this agent is in.",
   "model-mismatch": "This agent now uses a different provider or model than the request names.",
   "workspace-unavailable": "This workspace is missing, archived or not pinned.",
-  "target-changed": "The agent’s workspace, model or permission mode changed after it was shown.",
+  "target-changed":
+    "The agent’s workspace, model, permission mode or open state changed after it was shown.",
   "lookup-failed": "Paseo could not confirm the destination.",
 };
 const outcomes = {
@@ -53,6 +54,7 @@ function sampleRequest(): Request {
       workspaceId: "sample-workspace",
       model: "sample",
       mode: null,
+      reopens: false,
       blocked: null,
       proposedName: null,
     },
@@ -333,6 +335,9 @@ function Task({
       {target.blocked ? (
         <Text style={styles.warning}>Cannot be sent. {reasons[target.blocked]}</Text>
       ) : null}
+      {target.reopens && !target.blocked ? (
+        <Text style={style}>This agent is closed. Approving will reopen it and send the text.</Text>
+      ) : null}
       {open && found ? (
         <SettingsAction label="See the agent first" actionLabel="Open conversation" onPress={show} />
       ) : null}
@@ -346,7 +351,9 @@ function Task({
         <SettingsAction
           disabled={busy}
           label="Send this exact request?"
-          actionLabel={create ? "Create and send" : "Approve and send"}
+          actionLabel={
+            create ? "Create and send" : target.reopens ? "Reopen and send" : "Approve and send"
+          }
           onPress={approve}
         />
       ) : (

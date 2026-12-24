@@ -15,7 +15,7 @@ export const reason = z.enum([
   "request-changed",
   "text-not-allowed",
   "agent-missing",
-  "agent-closed",
+  "agent-archived",
   "workspace-mismatch",
   "model-mismatch",
   "workspace-unavailable",
@@ -32,6 +32,8 @@ export const target = z.object({
   workspaceId: z.string().nullable(),
   model: z.string().nullable(),
   mode: z.string().nullable(),
+  // The agent has no open session, so sending also starts it again.
+  reopens: z.boolean(),
   blocked: reason.nullable(),
   // The name in the proposal, when Paseo knows the destination by another one.
   proposedName: z.string().nullable(),

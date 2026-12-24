@@ -103,6 +103,26 @@ test("a misleading name and a wrong workspace are flagged", async () => {
   expect(w.send).not.toHaveBeenCalled();
 });
 
+test("a closed agent is reopened only when the reviewer was told, and an archived one never is", async () => {
+  const w = world();
+  const reviews = createReviews(dir);
+  const row = await propose(w.agentId);
+  const open = await shown(reviews, w.paseo, row.id);
+  expect(open.row.target.reopens).toBe(false);
+  w.agent.status = "closed";
+  expect(await reviews.decide(w.paseo, open.input)).toEqual({ status: "review-again", reason: "target-changed" });
+  const closed = await shown(reviews, w.paseo, row.id);
+  expect(closed.row.target).toMatchObject({ reopens: true, blocked: null });
+  expect(await reviews.decide(w.paseo, closed.input)).toMatchObject({ status: "submitted" });
+  expect(w.send).toHaveBeenCalledTimes(1);
+  w.agent.archivedAt = "2026-12-24T00:00:00Z";
+  const late = await propose(w.agentId);
+  const archived = await shown(reviews, w.paseo, late.id);
+  expect(archived.row.target).toMatchObject({ reopens: false, blocked: "agent-archived" });
+  expect(await reviews.decide(w.paseo, archived.input)).toEqual({ status: "stale", reason: "agent-archived" });
+  expect(w.send).toHaveBeenCalledTimes(1);
+});
+
 test("two reviewers produce one send", async () => {
   const w = world();
   const row = await propose(w.agentId);
