@@ -1,5 +1,5 @@
 import { priority } from "./briefing.js";
-import { attention, type workspaces } from "./projects.js";
+import { attention, oldBlocker, type workspaces } from "./projects.js";
 import type { memory } from "./memory.js";
 import type { z } from "zod";
 interface Agent {
@@ -37,7 +37,9 @@ export async function plan(
     for (const a of permission) add(0, "Review this permission in Paseo.", a.id);
     for (const a of failed) add(1, "Inspect the failed or blocked turn before retrying.", a.id);
     const next = attention(w);
-    if (next) add(w.stage === "review" && !w.progress?.questions ? 4 : 1, next);
+    // Current evidence, such as a failing check, comes before a blocker nobody has touched for a day.
+    if (next && oldBlocker(w)) add(3, next);
+    else if (next) add(w.stage === "review" && !w.progress?.questions ? 4 : 1, next);
     if (w.playbook?.status === "failed") add(1, "Inspect the failed playbook.");
     const item = prev.items.find((i) => i.workspaceId === workspaceId);
     if (item) add(item.due <= Date.now() ? 1 : 3, "Check your " + item.kind + " commitment.");

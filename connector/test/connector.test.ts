@@ -912,3 +912,84 @@ test("Duet reports why a proposal was refused, but only as a short code", async 
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("Duet beside Paseo's MCP server keeps briefings and proposals and drops the duplicate tools", async () => {
+  const { reviewStore } = await import("../src/review.js");
+  const { memory } = await import("../src/memory.js");
+  const { dir, remove } = await temp();
+  const backend = {
+    review: await reviewStore(dir + "/review"),
+    memory: memory(dir),
+    logs: async () => ({ items: [] }),
+    agents: async () => [
+      { id: worker, provider: "codex", status: "idle", updatedAt: "now", workspaceId: "work" },
+    ],
+  };
+  const names = async (besidePaseoMcp: boolean) => {
+    const server = await start(backend, { besidePaseoMcp });
+    try {
+      const connection = await connect(server.url, { Authorization: "Bearer " + bearer });
+      const list = connection.tools.map((t) => t.name);
+      await connection.close();
+      return list;
+    } finally {
+      server.stop();
+    }
+  };
+  try {
+    const [full, companion] = [await names(false), await names(true)];
+    expect(full.filter((name) => !companion.includes(name)).sort()).toEqual([
+      "get_agent_activity",
+      "get_agent_status",
+      "list_agents",
+      "list_workspaces",
+    ]);
+    expect(companion).toEqual(
+      expect.arrayContaining(["get_briefing", "get_agent_handoff", "propose_task", "get_proposal_status"]),
+    );
+    expect(companion).not.toContain("send_agent_prompt");
+  } finally {
+    await remove();
+  }
+});
+
+test("Duet ranks a failing check above an old Progress blocker and says how old it is", async () => {
+  const { memory } = await import("../src/memory.js");
+  const { plan } = await import("../src/plan.js");
+  const { writeFile } = await import("node:fs/promises");
+  const { dir, remove } = await temp();
+  try {
+    const now = Date.now();
+    await writeFile(
+      dir + "/health.json",
+      JSON.stringify({
+        at: now,
+        items: [
+          { workspaceId: "ci", running: 0, prs: [{ number: 7, ci: "failed", draft: false, changesRequested: false, reviewRequired: false, clean: false }] },
+        ],
+      }),
+    );
+    const base = { name: "main", status: "active", pinned: true };
+    const project = (hours: number, questions = 0) => [
+      {
+        ...base,
+        workspaceId: "old",
+        project: "old",
+        progress: { tickets: 2, done: 1, blocked: 1, questions, stuck: 0, finished: false, updatedAt: new Date(now - hours * 3600000).toISOString() },
+      },
+      { ...base, workspaceId: "ci", project: "ci" },
+    ];
+    const actions = async (hours: number, questions?: number) =>
+      (await plan(memory(dir), project(hours, questions), [])).decisions.map((d) => d.action);
+    expect(await actions(75)).toEqual([
+      "Inspect failing checks on PR #7.",
+      "Check whether the Progress blocker still applies. Progress was last updated 3 days ago.",
+    ]);
+    expect((await actions(2))[0]).toBe("Check the blocker in Progress before assigning more work.");
+    expect((await actions(30, 1))[0]).toBe(
+      "Answer the open Progress question in Paseo. Progress was last updated a day ago.",
+    );
+  } finally {
+    await remove();
+  }
+});

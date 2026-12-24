@@ -105,6 +105,7 @@ Refresh the inbox. The screen shows the agent, workspace, model and permission m
 - [Duet connector](connector/README.md) sets up the MCP server that gives Claude briefings and sends proposals here.
 - [Using and maintaining the plugin](docs/operations.md) covers permissions, workflows, creating agents, troubleshooting, updates and removal.
 - [Connector integration](docs/integration.md) defines the request format, file lifecycle, results and retry rules.
+- [Briefing comparison](docs/briefing-comparison.md) shows what Duet adds to Paseo's own MCP server.
 - [Roadmap](ROADMAP.md) explains priorities, proposed milestones and how to measure progress.
 - [Plugin listing](OVERVIEW.md) summarizes what the plugin accesses and sends.
 
