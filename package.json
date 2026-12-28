@@ -25,7 +25,7 @@
     "react": "19.1.0",
     "react-native": "0.81.5",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.4",
+    "vitest": "^5.0.0",
     "zod": "^4.4.3"
   },
   "repository": "github:bearyjd/duet-approvals",
